@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <title>隐私与数据说明｜班级工作台</title>
+    <style>
+      :root { color-scheme: light; --bg:#f3f6f9; --paper:#fff; --text:#17202d; --muted:#5e6b7a; --line:#dce3eb; --blue:#1769e8; --soft:#edf4ff; }
+      * { box-sizing: border-box; }
+      body { margin:0; background:var(--bg); color:var(--text); font:15px/1.75 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+      main { width:min(820px,calc(100% - 28px)); margin:32px auto; padding:clamp(24px,5vw,54px); background:var(--paper); border:1px solid var(--line); border-radius:20px; }
+      .eyebrow { margin:0 0 8px; color:var(--blue); font-size:12px; font-weight:800; letter-spacing:.08em; }
+      h1 { margin:0; font-size:clamp(30px,6vw,48px); line-height:1.12; letter-spacing:-.04em; }
+      .lead { margin:18px 0 30px; color:var(--muted); font-size:16px; }
+      h2 { margin:32px 0 10px; font-size:20px; }
+      p,li { color:var(--muted); }
+      ul { padding-left:22px; }
+      .callout { margin:24px 0; padding:16px 18px; border-left:3px solid var(--blue); border-radius:0 12px 12px 0; background:var(--soft); }
+      .callout strong { color:var(--text); }
+      footer { margin-top:38px; padding-top:20px; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
+      a { color:var(--blue); }
+      @media (prefers-color-scheme:dark) { :root { color-scheme:dark; --bg:#10151c; --paper:#171e27; --text:#f3f6fa; --muted:#b4bfcc; --line:#2d3744; --soft:#172b49; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">LOCAL-FIRST · 2026-08-06</p>
+      <h1>隐私与数据说明</h1>
+      <p class="lead">班级工作台默认把业务数据留在当前浏览器，不要求账号，也不会自动上传学生数据。</p>
+
+      <div class="callout"><strong>最重要的边界：</strong>静态托管服务器只提供应用文件。默认本机模式下，班级、学生、成绩、请假、谈话、照片、录音和附件保存在当前设备的 IndexedDB。</div>
+
+      <h2>我们默认不做什么</h2>
+      <ul><li>不接入广告或不必要的统计 SDK。</li><li>不把学生数据发送给第三方 AI。</li><li>不自动启用云同步。</li><li>不在用户拒绝权限后改用其他方式采集数据。</li></ul>
+
+      <h2>设备权限</h2>
+      <p>麦克风只在主动录制谈话时使用；相机、相册和文件只在主动添加头像、凭证或附件时使用；通知只在主动授权后用于本机提醒。</p>
+
+      <h2>备份与删除</h2>
+      <p>用户可以导出、恢复和删除本机数据。无密码备份可直接读取；包含照片、录音、健康情况或家庭信息时，建议启用可选密码保护。密码遗失后无法找回，备份也不会自动上传。</p>
+
+      <h2>学生与未成年人</h2>
+      <p>教师或学校应确认处理学生信息的合法依据、必要范围和保存期限。谈话录音、照片、健康信息以及未满 14 周岁未成年人的个人信息可能需要更严格保护，不得用于与教学管理无关的监控或未经授权的传播。</p>
+
+      <h2>可选云同步</h2>
+      <p>只有部署者主动配置云服务并由用户启用相应账号功能后，数据才可能离开本机。部署者必须另行说明服务提供方、服务器位置、数据种类、保存期限和删除方式。现有适配代码不代表大陆公网能力已经验证。</p>
+
+      <h2>安全提醒</h2>
+      <p>本地 PIN 只是界面锁，不等于磁盘加密。浏览器清理站点数据、设备丢失、共享系统账号或恶意扩展仍可能造成数据丢失或泄露，请使用设备锁屏、可信浏览器并定期备份。</p>
+
+      <footer>本页是开源项目的基础说明。正式运营者仍需补充主体名称、联系方式、域名和备案信息，并根据实际业务完成合规复核。</footer>
+    </main>
+  </body>
+</html>
