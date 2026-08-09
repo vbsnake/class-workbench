@@ -16,6 +16,7 @@
 
 - [ ] 从当前公网旧版本直接升级，确认原有多班级、学生、附件和设置不丢失。
 - [x] 无密码和密码保护 v3 备份完成单元及桌面/手机自动化预览恢复验证。
+- [x] 单文件离线 HTML 在 Windows Edge/Chrome 完成 `file://` 断网启动、刷新持久化、照片附件、备份与恢复验证。
 - [ ] 使用历史真实文件确认旧版加密备份仍可恢复。
 - [ ] 低存储空间、较大附件和中断恢复场景完成验证。
 - [ ] 保留上一版 CloudBase 发布包并记录回滚步骤。
@@ -40,7 +41,9 @@
 ## E. 发布与支持
 
 - [x] 已生成并核对 `dist/banji-cloudbase.zip`，压缩包根目录直接包含 `index.html` 和 `privacy.html`。
+- [x] 已生成并核对 `dist/class-workbench-v0.9.0-beta.1-offline.html`，并记录文件大小与 SHA-256。
 - [ ] 上传 CloudBase 后使用无缓存窗口和已安装 PWA 各验收一次。
-- [ ] 发布源代码与 Release 压缩包；为中国大陆开发者提供 Gitee 或 GitCode 镜像。
+- [x] GitHub 已公开发布源代码、CloudBase Release 压缩包和版本标签。
+- [ ] 为中国大陆开发者提供 Gitee 或 GitCode 镜像。
 - [ ] 公布问题反馈方式，并醒目提示不要提交真实学生数据。
 - [ ] 公开说明当前仍是 Beta、OCR 未接入、可选云同步未完成大陆真实验证。

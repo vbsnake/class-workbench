@@ -27,3 +27,5 @@ jobs:
         run: pnpm test
       - name: Production build
         run: pnpm build
+      - name: Single HTML build
+        run: pnpm build:single-html

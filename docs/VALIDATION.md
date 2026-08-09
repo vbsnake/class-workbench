@@ -13,6 +13,7 @@
 - 生产依赖审计：`pnpm audit --prod` 返回 `No known vulnerabilities found`；原 npm `xlsx 0.18.5` 已替换为项目内固定的 SheetJS CE `0.20.3` 官方包，SHA-256 记录于 `THIRD_PARTY_NOTICES.md`。
 - 静态密钥模式检查：`src`、`scripts`、`public`、`.env.example` 和 `package.json` 未发现实际服务端密钥、数据库连接串或私钥；`.env.example` 只保留禁止 `service_role` 的说明文字。
 - CloudBase 发布包：`dist/banji-cloudbase.zip` 生成成功，共 26 个文件、613145 字节，根目录包含 `index.html`、`privacy.html`、`manifest.webmanifest` 和 `sw.js`；SHA-256 为 `2A0F5722BD2E93FE946D738A654D115E7B6BA38A45F5627CCDC979C6B25B58A6`。
+- 单文件离线版：`dist/class-workbench-v0.9.0-beta.1-offline.html` 生成成功，共 1758309 字节，SHA-256 为 `729086485F612DD89C143ADFE5314FD91CBCE602137E2E4B49C8D91D7A52E1C4`。Edge 与 Chrome 均从 `file://` 直接打开，在首个请求前阻断全部 HTTP/HTTPS 后完成建班、学生照片附件、刷新后 IndexedDB 数据保留、无密码 `.cwbak` 下载、校验预览和合并恢复；两轮外部网络请求和页面异常均为 0。该发行版不注册 Service Worker，也不替代 HTTPS PWA。
 - 离线 OCR 独立实验：官方 PaddleOCR.js 0.4.2（PP-OCRv5）与 Tesseract.js 7.0.0（chi_sim）均在首个页面请求前阻断全部非 localhost 网络后完成冷启动和断网重载，网络请求记录为 0。3 张本机 Canvas 合成中文图中，Paddle 字符准确率均为 100%，初始化 1307 ms、单张 792–1110 ms；Tesseract 为 97.92%/100%/100%，初始化 408 ms、单张 107–202 ms。该实验只证明技术路径可运行，不代表真实照片准确率。
 - 源码静态检查：`src`、`public`、`index.html` 和 `vite.config.ts` 未发现 Google 字体、Firebase、Auth0 或硬编码外部 URL。本机直达身份不会实例化 Supabase 同步适配器。
 - 局域网 HTTP 冷启动：实际使用 390×844 触屏浏览器从 `http://192.168.110.86:4174` 打开；浏览器报告 `isSecureContext=false`、`crypto.randomUUID=undefined`，应用仍无页面异常地进入建班页，并成功创建“手机预览班”进入今日页。该结果只用于局域网界面预览，不替代正式 HTTPS 验收。
@@ -42,5 +43,6 @@
 
 - 当前构建没有 Supabase 凭证；首次打开会自动建立本机工作区，默认界面显示“仅保存在本机”，不提供虚假的同步状态或要求账号配置。
 - PWA 无法承诺被操作系统挂起后持续后台同步；实现依赖启动、前台恢复、online、定时器和 Realtime 通知。
+- 单文件离线版只声明已验证的 Windows Edge/Chrome `file://` 场景；浏览器可能按文件路径划分本地存储，移动、改名、换浏览器或换设备前必须先导出 `.cwbak`。iPhone、Android 和国产浏览器直接打开本地 HTML 仍需真机验证。
 - 本地 PIN 是应用界面锁，不等于操作系统磁盘加密；云端数据不宣称端到端加密。
 - 本次改造后的静态文件尚未重新上传到用户现有的 CloudBase 服务；需上传本次生成的 `dist/banji-cloudbase.zip` 后，公网地址才会获得这些新功能。公网更新、真机和备案状态不能由本地构建结果替代。
