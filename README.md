@@ -16,9 +16,9 @@
 
 </div>
 
-面向班主任个人使用的 React + TypeScript + Vite PWA。中国大陆用户在手机或电脑打开静态网址后会自动建立本机工作区，不需要注册、登录或配置数据库，也不依赖 Google、境外字体或境外登录组件。业务页面读取 IndexedDB：默认本机身份的数据保持 `local-only`，不会自动上传；只有用户主动启用高级云端账号时，写操作才进入 Outbox 并由后台同步。
+面向班主任个人使用的 React + TypeScript + Vite PWA。用户在手机或电脑打开静态网址后会自动建立本机工作区，不需要注册、登录或配置数据库，也不依赖 Google、境外字体或境外登录组件。业务页面读取 IndexedDB：默认本机身份的数据保持 `local-only`，不会自动上传；只有用户主动启用高级云端账号时，写操作才进入 Outbox 并由后台同步。
 
-当前版本：`0.9.0-beta.1`。这是公开测试版，适合试用和反馈；用于正式学生数据前，请先阅读 [隐私与数据说明](PRIVACY.md) 和 [中国大陆公开发布检查表](docs/RELEASE_CHECKLIST.md)。
+当前版本：`0.9.0-beta.1`。这是公开测试版，适合试用和反馈；用于正式学生数据前，请先阅读 [隐私与数据说明](PRIVACY.md) 和 [公开发布检查表](docs/RELEASE_CHECKLIST.md)。
 
 > 在线体验只提供静态应用文件。班级、学生、成绩、照片、录音和附件默认保存在访问者自己的浏览器中，不会进入本项目仓库，也不会自动显示在其他人的设备上。
 
@@ -28,7 +28,7 @@
 
 | 你要做什么 | 怎么启动 | 适合场景 |
 | --- | --- | --- |
-| 立即在线使用 | 打开 [中国大陆在线体验](https://class-workbench-v4-banji-workbench-d3fxkx2of9900195.webapps.tcloudbase.com) | 零安装、手机与电脑日常使用 |
+| 立即在线使用 | 打开 [在线体验](https://class-workbench-v4-banji-workbench-d3fxkx2of9900195.webapps.tcloudbase.com) | 零安装、手机与电脑日常使用 |
 | 使用单文件离线版 | 从 [GitHub 预发布版](https://github.com/vbsnake/class-workbench/releases/tag/v0.9.0-beta.1) 下载 `class-workbench-v0.9.0-beta.1-offline.html`，用 Chrome 或 Edge 双击打开 | 无网试用、U 盘携带、临时录入 |
 | 安装成独立应用 | 先打开在线体验，再按 [安装 PWA](#-安装-pwa) 操作 | 推荐的长期使用方式，支持离线缓存与桌面图标 |
 | 本机开发预览 | `pnpm install` 后运行 `pnpm dev`，打开终端显示的网址 | 修改源码、调试功能和界面 |
@@ -45,7 +45,7 @@
 | 功能范围 | [当前实现](#-当前实现) | 学生、成绩、排座、请假、谈话、作业和班务 |
 | 数据安全 | [隐私与数据](PRIVACY.md) | 本机存储、附件、PIN、备份和可选同步边界 |
 | 数据结构 | [架构说明](docs/ARCHITECTURE.md) | IndexedDB、Outbox、冲突规则和同步状态机 |
-| 发布上线 | [发布检查表](docs/RELEASE_CHECKLIST.md) | 中国大陆域名、备案、真机、回滚和脱敏检查 |
+| 发布上线 | [发布检查表](docs/RELEASE_CHECKLIST.md) | 域名、备案、真机、回滚和脱敏检查 |
 | 验收证据 | [验证报告](docs/VALIDATION.md) | 自动化测试、真机边界、发布包大小与哈希 |
 | 参与项目 | [贡献指南](CONTRIBUTING.md) | 本地开发、提交规范与问题反馈 |
 | 版本变化 | [更新记录](CHANGELOG.md) | 当前测试版的新增、调整和限制 |
@@ -113,7 +113,7 @@ pnpm dev
 
 ## ☁️ 高级可选：Supabase 配置
 
-默认本机版不会初始化 Supabase。只有明确需要跨设备账号与同步时才配置以下能力；它不是普通教师打开即用的前置条件，也不代表中国大陆公网可用性已经验证。
+默认本机版不会初始化 Supabase。只有明确需要跨设备账号与同步时才配置以下能力；它不是普通教师打开即用的前置条件，也不代表公网可用性已经验证。
 
 1. 新建 Supabase 项目，记录 Project URL 和 publishable key。
 2. 使用 Supabase CLI 将 [supabase/migrations/202608040001_initial.sql](supabase/migrations/202608040001_initial.sql) 应用到项目。
@@ -162,9 +162,9 @@ pnpm test:single-html
 
 应用使用 `100dvh`/`100svh`、`env(safe-area-inset-bottom)` 和 standalone manifest。iOS 不保证显示浏览器安装提示，因此设置页提供了手动安装说明。
 
-## 🇨🇳 中国大陆手机测试部署
+## 📱 手机测试部署
 
-默认入口完全在浏览器本机运行；只要静态站点本身可访问，首次使用无需连接 Supabase。为中国大陆手机测试，推荐继续使用腾讯云 CloudBase 静态托管：
+默认入口完全在浏览器本机运行；只要静态站点本身可访问，首次使用无需连接 Supabase。手机测试推荐继续使用腾讯云 CloudBase 静态托管：
 
 ```bash
 pnpm package:cloudbase
@@ -172,7 +172,7 @@ pnpm package:cloudbase
 
 上传生成的 `dist/banji-cloudbase.zip`。该脚本会确保 ZIP 内部使用 CloudBase/Linux 兼容的 `/` 路径分隔符，并确保 `index.html` 位于压缩包根部；不要改用 Windows PowerShell 的 `Compress-Archive` 重新打包。更新版本后刷新 PWA；旧版本若仍被缓存，可关闭已安装应用后再打开，或清除该站点缓存。
 
-本机直达模式不会请求 Supabase；跨设备云同步属于可选能力。若以后需要中国大陆稳定的跨设备账号与同步，应另行接入境内部署并完成真实设备验证，不能把现有可选 Supabase 适配器当作大陆可用性保证。
+本机直达模式不会请求 Supabase；跨设备云同步属于可选能力。若以后需要稳定的跨设备账号与同步，应另行接入境内部署并完成真实设备验证，不能把现有可选 Supabase 适配器当作公网可用性保证。
 
 CloudBase 默认域名只用于开发和测试。正式长期公开前应绑定自有域名、启用 HTTPS、完成适用的 ICP/公安联网备案，在页面展示运营主体、联系方式和备案信息，并使用 [发布检查表](docs/RELEASE_CHECKLIST.md) 完成真机与回滚验收。
 
