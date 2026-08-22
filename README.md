@@ -12,7 +12,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/vbsnake/class-workbench/ci.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/vbsnake/class-workbench/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-7c3aed?style=for-the-badge)](./LICENSE)
 
-[在线体验](https://class-workbench-v4-banji-workbench-d3fxkx2of9900195.webapps.tcloudbase.com) · [隐私与数据](./PRIVACY.md) · [架构说明](./docs/ARCHITECTURE.md) · [提交建议](https://github.com/vbsnake/class-workbench/issues) · [给项目点 Star](https://github.com/vbsnake/class-workbench)
+[在线体验](https://banji.baizhitai.cn/) · [隐私与数据](./PRIVACY.md) · [架构说明](./docs/ARCHITECTURE.md) · [提交建议](https://github.com/vbsnake/class-workbench/issues) · [给项目点 Star](https://github.com/vbsnake/class-workbench)
 
 </div>
 
@@ -28,7 +28,7 @@
 
 | 你要做什么 | 怎么启动 | 适合场景 |
 | --- | --- | --- |
-| 立即在线使用 | 打开 [在线体验](https://class-workbench-v4-banji-workbench-d3fxkx2of9900195.webapps.tcloudbase.com) | 零安装、手机与电脑日常使用 |
+| 立即在线使用 | 打开 [在线体验](https://banji.baizhitai.cn/) | 零安装、手机与电脑日常使用 |
 | 使用单文件离线版 | 从 [GitHub 预发布版](https://github.com/vbsnake/class-workbench/releases/tag/v0.9.0-beta.1) 下载 `class-workbench-v0.9.0-beta.1-offline.html`，用 Chrome 或 Edge 双击打开 | 无网试用、U 盘携带、临时录入 |
 | 安装成独立应用 | 先打开在线体验，再按 [安装 PWA](#-安装-pwa) 操作 | 推荐的长期使用方式，支持离线缓存与桌面图标 |
 | 本机开发预览 | `pnpm install` 后运行 `pnpm dev`，打开终端显示的网址 | 修改源码、调试功能和界面 |
