@@ -7,6 +7,8 @@ import { useRecords } from '../../hooks/useRecords';
 import { Field, FormActions, SelectInput, TextArea, TextInput } from '../../ui/Form';
 import { EmptyState } from '../../ui/States';
 
+const MAX_GROUP_COUNT = 20;
+
 export function GroupingTool({ students, classId, onBack }: { students: WorkbenchRecord<StudentData>[]; classId: string; onBack: () => void }) {
   const { userId, deviceId, notify } = useApp();
   const { records } = useRecords<GroupPlanData>('groupPlan');
@@ -42,7 +44,7 @@ export function GroupingTool({ students, classId, onBack }: { students: Workbenc
   const groups = Array.from({ length: count }, (_, index) => `${index + 1}组`);
   return <div className="student-tool-page">
     <header className="tool-page-header"><button className="button secondary compact" onClick={onBack}>返回学生</button><div><h1>分组管理</h1><p>自动均分后仍可逐人调整，并为每组指定组长。</p></div><button className="button primary" onClick={() => void save()}>保存方案</button></header>
-    <section className="surface stack-form"><div className="form-grid three"><Field label="方案名称"><TextInput value={name} onChange={(event) => setName(event.target.value)} /></Field><Field label="小组数量"><TextInput type="number" min={1} max={12} value={count} onChange={(event) => setCount(Math.max(1, Math.min(12, Number(event.target.value) || 1)))} /></Field><div className="field action-field"><span className="field-label">自动分配</span><button className="button secondary" onClick={autoGroup}><IconRefresh size={17} />按姓名均分</button></div></div></section>
+    <section className="surface stack-form"><div className="form-grid three"><Field label="方案名称"><TextInput value={name} onChange={(event) => setName(event.target.value)} /></Field><Field label="小组数量"><TextInput type="number" min={1} max={MAX_GROUP_COUNT} value={count} onChange={(event) => setCount(Math.max(1, Math.min(MAX_GROUP_COUNT, Number(event.target.value) || 1)))} /></Field><div className="field action-field"><span className="field-label">自动分配</span><button className="button secondary" onClick={autoGroup}><IconRefresh size={17} />按姓名均分</button></div></div></section>
     <section className="group-board">{groups.map((group) => {
       const members = students.filter((student) => assignments[student.id] === group);
       return <article className="surface group-column" key={group}><header><div><strong>{group}</strong><span>{members.length} 人</span></div><SelectInput aria-label={`${group}组长`} value={leaders[group] ?? ''} onChange={(event) => setLeaders((value) => ({ ...value, [group]: event.target.value }))}><option value="">未指定组长</option>{members.map((student) => <option key={student.id} value={student.id}>{student.data.name}</option>)}</SelectInput></header>{members.map((student) => <div className="tool-student-row" key={student.id}><span>{student.data.name}</span><SelectInput aria-label={`${student.data.name}所在小组`} value={assignments[student.id] ?? group} onChange={(event) => setAssignments((value) => ({ ...value, [student.id]: event.target.value }))}>{groups.map((item) => <option key={item}>{item}</option>)}</SelectInput></div>)}</article>;

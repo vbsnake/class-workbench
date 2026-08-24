@@ -99,6 +99,46 @@ test('一键样板班级会生成完整虚构学生和考试数据', async ({ pa
   await expect(page.getByRole('heading', { name: '十月阶段检测' })).toBeVisible();
 });
 
+test('分组管理支持将52名学生均分为13组并保存', async ({ page }) => {
+  await enterWorkspace(page);
+  await openStudents(page);
+  await page.getByRole('button', { name: /导入 Excel 名单/ }).click();
+  const rows = Array.from({ length: 52 }, (_, index) => `测试学生${String(index + 1).padStart(2, '0')},${2026100 + index},走读`).join('\n');
+  await page.locator('input[type="file"][accept=".xlsx,.xls,.csv"]').setInputFiles({
+    name: '52人分组名单.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(`\ufeff姓名,学号,住校/走读\n${rows}`, 'utf8')
+  });
+  await expect(page.getByText('合并后')).toBeVisible();
+  await page.getByRole('button', { name: '确认合并' }).click();
+  await expect(page.getByText('52 名学生')).toBeVisible();
+
+  await page.getByRole('button', { name: '分组管理' }).click();
+  const groupCount = page.getByLabel('小组数量');
+  await groupCount.fill('13');
+  await expect(groupCount).toHaveValue('13');
+  await page.getByRole('button', { name: '按姓名均分' }).click();
+  await expect(page.locator('.group-column')).toHaveCount(13);
+  for (let index = 0; index < 13; index += 1) {
+    const group = page.locator('.group-column').nth(index);
+    await expect(group.locator('header strong')).toHaveText(`${index + 1}组`);
+    await expect(group.locator('header span')).toHaveText('4 人');
+  }
+  const firstGroupSelect = page.locator('.tool-student-row select').first();
+  await expect(firstGroupSelect.locator('option')).toHaveCount(13);
+  await expect(firstGroupSelect.locator('option').last()).toHaveText('13组');
+  await page.getByRole('button', { name: '保存方案' }).click();
+  await expect(page.getByText('分组方案已保存到本机')).toBeVisible();
+
+  await page.reload();
+  await openStudents(page);
+  await page.getByRole('button', { name: '分组管理' }).click();
+  await expect(page.getByLabel('小组数量')).toHaveValue('13');
+  await expect(page.locator('.group-column')).toHaveCount(13);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test('今日页可本机整理中文待办并预览导入课表', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '一键生成样板班级' }).click();
