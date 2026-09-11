@@ -20,6 +20,8 @@
       .callout { margin:24px 0; padding:16px 18px; border-left:3px solid var(--blue); border-radius:0 12px 12px 0; background:var(--soft); }
       .callout strong { color:var(--text); }
       footer { margin-top:38px; padding-top:20px; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
+      footer p { margin:8px 0 0; }
+      .filing { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
       a { color:var(--blue); }
       @media (prefers-color-scheme:dark) { :root { color-scheme:dark; --bg:#10151c; --paper:#171e27; --text:#f3f6fa; --muted:#b4bfcc; --line:#2d3744; --soft:#172b49; } }
     </style>
@@ -50,7 +52,10 @@
       <h2>安全提醒</h2>
       <p>本地 PIN 只是界面锁，不等于磁盘加密。浏览器清理站点数据、设备丢失、共享系统账号或恶意扩展仍可能造成数据丢失或泄露，请使用设备锁屏、可信浏览器并定期备份。</p>
 
-      <footer>本页是开源项目的基础说明。正式运营者仍需补充主体名称、联系方式、域名和备案信息，并根据实际业务完成合规复核。</footer>
+      <footer>
+        <div class="filing"><span>网站：baizhitai.cn</span><span aria-hidden="true">·</span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">粤ICP备2026119715号</a></div>
+        <p>本页是开源项目的基础说明。其他部署者仍需补充自己的主体名称、联系方式、域名和备案信息，并根据实际业务完成合规复核。</p>
+      </footer>
     </main>
   </body>
 </html>

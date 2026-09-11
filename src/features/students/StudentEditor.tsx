@@ -5,6 +5,7 @@ import { useApp } from '../../app/AppContext';
 import { attachmentService } from '../../data/attachmentService';
 import { db } from '../../data/database';
 import { localRepository } from '../../data/localRepository';
+import { totalPoints } from '../../domain/points';
 import type {
   ClassModuleRecordData, DailyData, ExamData, HomeworkPerformanceData, HomeworkTaskData,
   ScoreData, StudentConversationData, StudentData, TodoData, TraceData, WorkbenchRecord
@@ -177,7 +178,7 @@ export function StudentProfile({
   const studentDaily = useMemo(() => record ? daily.filter((item) => item.data.studentIds.includes(record.id)) : [], [daily, record]);
   if (!record) return null;
   const studentRecord = record;
-  const points = studentDaily.filter((item) => item.data.category === 'points').reduce((sum, item) => sum + (item.data.pointsDirection === 'subtract' ? -1 : 1) * (item.data.points ?? 0), 0);
+  const points = totalPoints(studentDaily);
   const history = exams.map((exam) => {
     const rows = scores.filter((score) => score.data.examId === exam.id && score.data.studentId === studentRecord.id && !score.data.absent && score.data.rawScore !== null);
     return { exam, total: rows.reduce((sum, score) => sum + (score.data.rawScore ?? 0), 0), count: rows.length };

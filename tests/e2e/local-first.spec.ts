@@ -33,6 +33,92 @@ async function importRoster(page: Page) {
   await expect(page.getByText('3 名学生')).toBeVisible();
 }
 
+test('量化积分支持十分之一分，按学生导出期间统计和累计且刷新后保留', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  page.setDefaultTimeout(10_000);
+  await enterWorkspace(page);
+  await openStudents(page);
+  await importRoster(page);
+  await page.getByRole('button', { name: '日常', exact: true }).first().click();
+  await page.getByRole('tab', { name: '量化积分', exact: true }).click();
+
+  async function addPoints(reason: string, amount: string, date: string, names = ['张三'], subtract = false) {
+    await page.getByRole('button', { name: '新增', exact: true }).click();
+    const form = page.getByRole('dialog', { name: '新增积分记录' });
+    for (const name of names) await form.getByText(name, { exact: true }).click();
+    await form.getByLabel('积分项目').fill(reason);
+    await form.getByLabel('发生时间').fill(date);
+    await form.getByRole('combobox', { name: /类型/ }).selectOption(subtract ? 'subtract' : 'add');
+    const input = form.getByLabel('分值');
+    if (reason === '小数一') {
+      for (const invalid of ['0', '-0.1', '0.11']) {
+        await input.fill(invalid);
+        expect(await input.evaluate((element: HTMLInputElement) => element.checkValidity())).toBe(false);
+      }
+    }
+    await input.fill(amount);
+    expect(await input.evaluate((element: HTMLInputElement) => element.checkValidity())).toBe(true);
+    if (reason === '小数一') await page.screenshot({ path: testInfo.outputPath('points-form.png'), fullPage: true });
+    await form.getByRole('button', { name: '保存', exact: true }).click();
+    await expect(form).not.toBeVisible();
+  }
+  await addPoints('小数一', '0.1', '2026-09-01T00:00', ['张三', '李四']);
+  await addPoints('小数二', '0.2', '2026-09-11T23:59');
+  await openStudents(page);
+  await page.getByText('张三', { exact: true }).first().click();
+  const profile = page.getByRole('dialog', { name: '学生档案', exact: true });
+  await expect(profile.locator('.profile-metrics > div').filter({ hasText: '积分' }).locator('strong')).toHaveText('+0.3');
+  await profile.getByRole('button', { name: '关闭', exact: true }).click();
+  await page.getByRole('button', { name: '日常', exact: true }).first().click();
+  await page.getByRole('tab', { name: '量化积分', exact: true }).click();
+  await addPoints('期初积分', '2', '2026-08-31T23:59');
+  await addPoints('小数扣分', '0.9', '2026-09-05T08:00', ['张三', '李四'], true);
+  await addPoints('待删除积分', '9', '2026-09-06T08:00');
+  await addPoints('截止日后积分', '100', '2026-09-12T00:00');
+  await page.getByRole('button', { name: '筛选', exact: true }).click();
+  await page.getByLabel('开始日期').fill('2026-09-01');
+  await page.getByLabel('结束日期').fill('2026-09-11');
+  const deletedRow = page.locator('.daily-record').filter({ hasText: '待删除积分' });
+  await deletedRow.getByRole('button').click();
+  await expect(deletedRow).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button', { name: '日常', exact: true }).first().click();
+  await page.getByRole('tab', { name: '量化积分', exact: true }).click();
+  await page.getByRole('button', { name: '筛选', exact: true }).click();
+  await page.getByLabel('开始日期').fill('2026-09-01');
+  await page.getByLabel('结束日期').fill('2026-09-11');
+  await expect(page.locator('.daily-record').filter({ hasText: '小数扣分' }).locator('.points-value')).toHaveText('-0.9');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('points-summary.png'), fullPage: true });
+
+  async function exportPoints() {
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Excel', exact: true }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toContain('量化积分统计表-');
+    return XLSX.read(await readFile((await file.path())!), { type: 'buffer' });
+  }
+  const book = await exportPoints();
+  expect(book.SheetNames).toEqual(['学生汇总', '积分明细']);
+  const rows = XLSX.utils.sheet_to_json(book.Sheets['学生汇总']);
+  expect(rows).toHaveLength(3);
+  expect(rows).toContainEqual(expect.objectContaining({ 姓名: '张三', 学号: '2026001', 加分次数: 2, 扣分次数: 1,
+    加分合计: 0.3, 扣分合计: 0.9, 期间净得分: -0.6, 截至结束日期累计总分: 1.4 }));
+  expect(rows).toContainEqual(expect.objectContaining({ 姓名: '李四', 加分次数: 1, 扣分次数: 1, 期间净得分: -0.8 }));
+  expect(rows).toContainEqual(expect.objectContaining({ 姓名: '王五', 加分次数: 0, 扣分次数: 0, 截至结束日期累计总分: 0 }));
+  expect(XLSX.utils.sheet_to_json(book.Sheets['积分明细'])).toHaveLength(5);
+  expect(book.Sheets['学生汇总']['E2'].t).toBe('n');
+  await page.getByRole('combobox', { name: /学生/ }).selectOption({ label: '李四' });
+  const filteredBook = await exportPoints();
+  expect(XLSX.utils.sheet_to_json(filteredBook.Sheets['学生汇总'])).toEqual([
+    expect.objectContaining({ 姓名: '李四', 截至结束日期累计总分: -0.8 })
+  ]);
+  expect(XLSX.utils.sheet_to_json(filteredBook.Sheets['积分明细'])).toHaveLength(2);
+  await page.getByLabel('开始日期').fill('2026-09-12');
+  await page.getByRole('button', { name: 'Excel', exact: true }).click();
+  await expect(page.getByText('请选择有效的起止日期，开始日期不能晚于结束日期')).toBeVisible();
+});
+
 test('首次打开无需账号即可直接建立本机工作台', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: '当前班级' })).toBeVisible();

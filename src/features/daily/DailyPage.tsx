@@ -19,6 +19,7 @@ import { localRepository } from '../../data/localRepository';
 import { attachmentService } from '../../data/attachmentService';
 import type { DailyData, FinanceData, ScheduleProfileData, StudentData, TodoData, WorkbenchRecord } from '../../domain/types';
 import { dailySummary } from '../../domain/statistics';
+import { isValidPointsInput, summarizePoints } from '../../domain/points';
 import { useClassRecords } from '../../hooks/useRecords';
 import { Field, FormActions, SelectInput, TextArea, TextInput } from '../../ui/Form';
 import { Modal } from '../../ui/Modal';
@@ -138,6 +139,7 @@ function DailyForm({ tab, onClose, record }: { tab: Exclude<DailyTab, 'finance' 
     event.preventDefault();
     if (!studentIds.length) return setError('至少选择一名学生');
     if (!reason.trim()) return setError('请填写原因或项目');
+    if (tab === 'points' && !isValidPointsInput(points)) return setError('分值须大于等于 0.1，最多保留一位小数');
     try {
       const attachmentIds: string[] = [...existingAttachmentIds];
       if (tab === 'leave') {
@@ -215,15 +217,18 @@ function DailyForm({ tab, onClose, record }: { tab: Exclude<DailyTab, 'finance' 
         </Field>
       )}
       {tab === 'points' && (
-        <div className="form-grid two">
-          <Field label="类型">
-            <SelectInput value={direction} onChange={(event) => setDirection(event.target.value as 'add' | 'subtract')}>
-              <option value="add">加分</option><option value="subtract">扣分</option>
-            </SelectInput>
-          </Field>
-          <Field label="分值">
-            <TextInput type="number" min="0.5" step="0.5" required value={points} onChange={(event) => setPoints(event.target.value)} />
-          </Field>
+        <div className="points-entry">
+          <div className="form-grid two">
+            <Field label="类型">
+              <SelectInput value={direction} onChange={(event) => setDirection(event.target.value as 'add' | 'subtract')}>
+                <option value="add">加分</option><option value="subtract">扣分</option>
+              </SelectInput>
+            </Field>
+            <Field label="分值">
+              <TextInput type="number" min="0.1" step="0.1" inputMode="decimal" aria-describedby="points-value-hint" required value={points} onChange={(event) => setPoints(event.target.value)} />
+            </Field>
+          </div>
+          <p className="field-hint" id="points-value-hint">支持一位小数，最低 0.1 分</p>
         </div>
       )}
       <Field label="详细情况">
@@ -357,7 +362,45 @@ export function DailyPage() {
   }
 
   async function exportExcel() {
+    if (tab === 'points' && (!dateFrom || !dateTo || dateFrom > dateTo)) {
+      notify('请选择有效的起止日期，开始日期不能晚于结束日期', 'error');
+      setFiltersOpen(true);
+      return;
+    }
     const XLSX = await import('xlsx');
+    if (tab === 'points') {
+      const summaries = summarizePoints(records, students, { classId: currentClassId, dateFrom, dateTo, studentId: studentFilter });
+      const summaryRows = summaries.map((item) => ({
+        姓名: item.studentName, 学号: item.studentNo,
+        加分次数: item.addCount, 扣分次数: item.subtractCount,
+        加分合计: item.addedPoints, 扣分合计: item.subtractedPoints,
+        期间净得分: item.netPoints, 截至结束日期累计总分: item.cumulativePoints,
+        统计开始日期: dateFrom, 统计结束日期: dateTo
+      }));
+      const selectedStudents = new Map(summaries.map((item) => [item.studentId, item]));
+      const detailRows = filtered.slice().sort((a, b) => a.data.occurredAt.localeCompare(b.data.occurredAt))
+        .flatMap((record) => [...new Set(record.data.studentIds)].flatMap((studentId) => {
+          const student = selectedStudents.get(studentId);
+          return student ? [{
+            日期时间: record.data.occurredAt, 姓名: student.studentName, 学号: student.studentNo,
+            类型: record.data.pointsDirection === 'subtract' ? '扣分' : '加分',
+            分值: record.data.points ?? 0,
+            积分变化: (record.data.pointsDirection === 'subtract' ? -1 : 1) * (record.data.points ?? 0),
+            积分项目: record.data.pointsItem ?? record.data.reason, 详细情况: record.data.details ?? ''
+          }] : [];
+        }));
+      const book = XLSX.utils.book_new();
+      const summarySheet = XLSX.utils.json_to_sheet(summaryRows, { header: ['姓名', '学号', '加分次数', '扣分次数', '加分合计', '扣分合计', '期间净得分', '截至结束日期累计总分', '统计开始日期', '统计结束日期'] });
+      const detailSheet = XLSX.utils.json_to_sheet(detailRows, { header: ['日期时间', '姓名', '学号', '类型', '分值', '积分变化', '积分项目', '详细情况'] });
+      summarySheet['!cols'] = [14, 18, 12, 12, 12, 12, 14, 28, 18, 18].map((wch) => ({ wch }));
+      detailSheet['!cols'] = [23, 14, 18, 10, 10, 12, 28, 36].map((wch) => ({ wch }));
+      XLSX.utils.book_append_sheet(book, summarySheet, '学生汇总');
+      XLSX.utils.book_append_sheet(book, detailSheet, '积分明细');
+      const bytes = XLSX.write(book, { bookType: 'xlsx', type: 'array' });
+      downloadBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `量化积分统计表-${dateFrom}至${dateTo}.xlsx`);
+      notify('积分统计表已导出，包含学生汇总和积分明细', 'success');
+      return;
+    }
     const rows = tab === 'finance'
       ? finances.map((record) => ({ 日期: record.data.date, 类型: record.data.direction === 'income' ? '收入' : '支出', 类别: record.data.category, 金额: record.data.amount, 经办人: record.data.handler, 备注: record.data.note ?? '' }))
       : filtered.map((record) => ({ 日期时间: record.data.occurredAt, 类型: tab === 'leave' ? '请假' : tab === 'discipline' ? '违纪' : '量化积分', 学生: record.data.studentIds.map((id) => studentNames.get(id) ?? '未知学生').join('、'), 原因或项目: record.data.reason, 请假时段: record.data.leaveSession ?? '', 预计返校: record.data.expectedReturnAt ?? '', 实际返校: record.data.actualReturnAt ?? '', 续假次数: record.data.leaveExtensions?.length ?? 0, 接送人: record.data.pickupBy ?? '', 凭证照片数: record.data.attachmentIds?.length ?? 0, 详细情况: record.data.details ?? '', 状态或分值: record.data.category === 'leave' ? (record.data.returned ? '已返校' : '请假中') : record.data.category === 'points' ? `${record.data.pointsDirection === 'subtract' ? '-' : '+'}${record.data.points ?? 0}` : record.data.resolution ?? '' }));
@@ -397,6 +440,7 @@ export function DailyPage() {
         ))}
       </div>
 
+      {tab === 'points' && <p className="field-hint">统计范围：{dateFrom || '未选择'} 至 {dateTo || '未选择'} · {studentFilter ? studentNames.get(studentFilter) : '当前班级全部在册学生'}。Excel 包含学生汇总和积分明细；累计总分从 0 分起，计入结束日期及以前的全部积分记录。可通过“筛选”调整范围。</p>}
       {filtersOpen && tab !== 'workbench' && <section className="surface filter-bar">
         <div className="form-grid four"><Field label="开始日期"><TextInput type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></Field><Field label="结束日期"><TextInput type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></Field><Field label="学生"><SelectInput value={studentFilter} onChange={(event) => setStudentFilter(event.target.value)}><option value="">全部学生</option>{students.map((student) => <option key={student.id} value={student.id}>{student.data.name}</option>)}</SelectInput></Field>{tab === 'leave' ? <Field label="返校状态"><SelectInput value={leaveStatus} onChange={(event) => setLeaveStatus(event.target.value as typeof leaveStatus)}><option value="all">全部</option><option value="awaiting">待返校</option><option value="returned">已返校</option></SelectInput></Field> : <div />}</div>
         <button className="button ghost compact" onClick={() => { setDateFrom(`${todayKey().slice(0, 8)}01`); setDateTo(todayKey()); setStudentFilter(''); setLeaveStatus('all'); }}>重置为本月</button>

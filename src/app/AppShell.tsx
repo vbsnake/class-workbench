@@ -304,7 +304,14 @@ export function AppShell({ userId, email, deviceId, onLock, onLogout }: Props) {
               </button>
             </div>
           </header>
-          <main className="page-scroll"><Suspense fallback={<div className="page-content"><div className="skeleton-row" /><div className="skeleton-row" /></div>}><Page /></Suspense></main>
+          <main className="page-scroll">
+            <Suspense fallback={<div className="page-content"><div className="skeleton-row" /><div className="skeleton-row" /></div>}><Page /></Suspense>
+            <footer className="site-legal" aria-label="网站备案信息">
+              <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">粤ICP备2026119715号</a>
+              <span aria-hidden="true">·</span>
+              <a href="./privacy.html" target="_blank" rel="noreferrer">隐私与数据说明</a>
+            </footer>
+          </main>
           <nav className="mobile-nav" aria-label="主导航">
             {navItems.map((item) => (
               <button key={item.key} className={nav === item.key ? 'active' : ''} onClick={() => setNav(item.key)}>

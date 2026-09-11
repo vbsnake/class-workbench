@@ -1,4 +1,5 @@
 import type { DailyData, ScoreData, TodoData, WorkbenchRecord } from './types';
+import { totalPoints } from './points';
 
 const valid = (score: ScoreData) => !score.absent && score.rawScore !== null && Number.isFinite(score.rawScore);
 
@@ -79,12 +80,6 @@ export function dailySummary(records: WorkbenchRecord<DailyData>[], date: string
         .filter((record) => record.data.category === 'discipline')
         .flatMap((record) => record.data.studentIds)
     ).size,
-    points: sameDay
-      .filter((record) => record.data.category === 'points')
-      .reduce(
-        (sum, record) =>
-          sum + (record.data.pointsDirection === 'subtract' ? -1 : 1) * (record.data.points ?? 0),
-        0
-      )
+    points: totalPoints(sameDay)
   };
 }
