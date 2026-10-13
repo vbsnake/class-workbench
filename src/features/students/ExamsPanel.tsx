@@ -9,20 +9,8 @@ import { useClassRecords, useRecords } from '../../hooks/useRecords';
 import { Field, FormActions, SelectInput, TextInput } from '../../ui/Form';
 import { Modal } from '../../ui/Modal';
 import { EmptyState } from '../../ui/States';
-import { parseScoreMatrix, safeFileName, totalDistribution, totalRows, type ParsedScoreRow, type SheetMatrix } from './studentDomain';
+import { matchScores, parseScoreMatrix, safeFileName, totalDistribution, totalRows, type MatchedScore, type SheetMatrix } from './studentDomain';
 import { SubjectDetail } from './SubjectDetail';
-
-interface MatchedScore extends ParsedScoreRow { student?: WorkbenchRecord<StudentData>; matchIssue: string }
-
-function matchScores(rows: ParsedScoreRow[], students: WorkbenchRecord<StudentData>[]) {
-  return rows.map((row): MatchedScore => {
-    const byNo = row.studentNo ? students.filter((student) => student.data.studentNo === row.studentNo) : [];
-    const byName = students.filter((student) => student.data.name === row.name);
-    const student = byNo.length === 1 ? byNo[0] : !row.studentNo && byName.length === 1 ? byName[0] : undefined;
-    const matchIssue = row.issue || (!student ? (byNo.length > 1 || byName.length > 1 ? '学生身份有歧义' : '未匹配学生') : '');
-    return { ...row, student, matchIssue };
-  });
-}
 
 function ScoreImport({ exam, students, existingScores, open, onClose }: {
   exam: WorkbenchRecord<ExamData>;
@@ -91,12 +79,14 @@ function ScoreImport({ exam, students, existingScores, open, onClose }: {
 
   return <Modal open={open} title={`确认导入成绩 · ${exam.data.name}`} onClose={onClose} wide><div className="stack-form">
     <Field label="选择 .xlsx、.xls 或 .csv" hint="支持长表、每科一列的宽表和常见双层表头；0分有效，空白为缺失，“缺考”不会进入统计。" error={error}><input className="input" type="file" accept=".xlsx,.xls,.csv" onChange={(event) => event.target.files?.[0] && void load(event.target.files[0])} /></Field>
+    <p className="muted">优先使用学号列；没有学号列时使用编号或考号。填写号码时须与班级名单一致；未填写号码时，仅匹配本班姓名唯一的学生（忽略空格）。</p>
     {busy && !preview.length && <div className="inline-loading"><span />正在读取成绩单…</div>}
     {preview.length > 0 && <>
       <div className="import-file-card"><IconFileImport size={24} /><div><strong>{fileName}</strong><p>{exam.data.name} · {exam.data.date}</p></div><Field label="工作表"><SelectInput value={sheetName} onChange={(event) => { setSheetName(event.target.value); try { parse(sheets[event.target.value]); setError(''); } catch (caught) { setError(caught instanceof Error ? caught.message : '工作表无法识别'); } }}>{Object.keys(sheets).map((name) => <option key={name}>{name}</option>)}</SelectInput></Field></div>
       <section className="import-summary-grid"><div><span>学生</span><strong>{studentCount}</strong></div><div><span>科目</span><strong>{subjects.length}</strong></div><div><span>有效记录</span><strong>{valid.length}</strong></div><div className={preview.length - valid.length ? 'danger' : ''}><span>错误/未匹配</span><strong>{preview.length - valid.length}</strong></div><div><span>班均总分</span><strong>{totals.length ? (totals.reduce((sum, value) => sum + value, 0) / totals.length).toFixed(1) : '-'}</strong></div><div><span>缺少年级排名</span><strong>{valid.filter((row) => row.gradeRank === null).length}</strong></div></section>
       {existingScores.some((score) => score.data.examId === exam.id) && <Field label="重复成绩处理"><SelectInput value={mode} onChange={(event) => setMode(event.target.value as 'update' | 'fill')}><option value="update">更新同一学生、同一科目的已有成绩</option><option value="fill">只填补已有记录中的空值</option></SelectInput></Field>}
-      <div className="table-scroll import-preview"><table className="data-table"><thead><tr><th>行</th><th>学生</th><th>学号</th><th>科目</th><th>原始分</th><th>赋分</th><th>校验</th></tr></thead><tbody>{preview.slice(0, 160).map((row, index) => <tr key={`${row.rowNumber}-${row.subject}-${index}`} className={row.matchIssue ? 'row-error' : ''}><td>{row.rowNumber}</td><td>{(row.student?.data.name ?? row.name) || '未知'}</td><td>{row.studentNo || '未提供'}</td><td>{row.subject}</td><td>{row.absent ? '缺考' : row.rawScore ?? '缺失'}</td><td>{row.scaledScore ?? '-'}</td><td>{row.matchIssue || '通过'}</td></tr>)}</tbody></table></div>
+      {preview.some((row) => row.matchIssue) && <p className="warning-note" role="status">有 {preview.length - valid.length} 条成绩未通过校验，确认时只导入通过的记录。请按每行提示核对后重新选择文件。</p>}
+      <div className="table-scroll import-preview"><table className="data-table"><thead><tr><th>行</th><th>表内姓名</th><th>学号/考号</th><th>科目</th><th>原始分</th><th>赋分</th><th>校验</th></tr></thead><tbody>{preview.slice(0, 160).map((row, index) => <tr key={`${row.rowNumber}-${row.subject}-${index}`} className={row.matchIssue ? 'row-error' : ''}><td>{row.rowNumber}</td><td>{row.name || row.student?.data.name || '未提供'}</td><td>{row.studentNo || '未提供'}</td><td>{row.subject}</td><td>{row.absent ? '缺考' : row.rawScore ?? '缺失'}</td><td>{row.scaledScore ?? '-'}</td><td>{row.matchIssue || '通过'}</td></tr>)}</tbody></table></div>
       <FormActions><button className="button secondary" onClick={onClose}>取消</button><button className="button primary" disabled={busy || !valid.length} onClick={() => void confirm()}>{busy ? '导入中…' : '确认导入'}</button></FormActions>
     </>}
   </div></Modal>;

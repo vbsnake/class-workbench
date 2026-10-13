@@ -31,6 +31,7 @@ export interface ParsedScoreRow {
   rowNumber: number;
   name: string;
   studentNo: string;
+  studentNoLabel?: string;
   subject: string;
   rawScore: number | null;
   scaledScore: number | null;
@@ -41,6 +42,11 @@ export interface ParsedScoreRow {
   cityRank: number | null;
   jointRank: number | null;
   issue: string;
+}
+
+export interface MatchedScore extends ParsedScoreRow {
+  student?: WorkbenchRecord<StudentData>;
+  matchIssue: string;
 }
 
 const aliases = {
@@ -241,7 +247,7 @@ function scoreHeaders(matrix: SheetMatrix, index: number) {
 
 function headerMatches(header: string, pattern: RegExp) {
   const parts = header.split('|');
-  return parts.some((part) => pattern.test(normalizedHeader(part)));
+  return parts.some((part) => pattern.test(normalizedHeader(part).replace(/#\d+$/, '')));
 }
 
 export function parseScoreMatrix(matrix: SheetMatrix): ParsedScoreRow[] {
@@ -250,7 +256,9 @@ export function parseScoreMatrix(matrix: SheetMatrix): ParsedScoreRow[] {
   const { headers, dataStart } = scoreHeaders(matrix, index);
   const find = (pattern: RegExp) => headers.find((header) => headerMatches(header, pattern)) ?? '';
   const nameKey = find(aliases.name);
-  const noKey = find(aliases.studentNo);
+  const noKey = find(/^(学号|学生学号)$/) || find(/^编号$/) || find(/^(考号|准考证号)$/);
+  const studentNoLabel = noKey.split('|').map((part) => normalizedHeader(part).replace(/#\d+$/, ''))
+    .find((part) => aliases.studentNo.test(part));
   const subjectKey = find(aliases.subject);
   const rawKey = find(aliases.rawScore);
   const scaledKey = find(aliases.scaledScore);
@@ -271,7 +279,7 @@ export function parseScoreMatrix(matrix: SheetMatrix): ParsedScoreRow[] {
     const invalidRank = Object.values(ranks).some((value) => value !== null && !Number.isFinite(value));
     const issue = !subject ? '科目为空' : (!absent && rawText && !Number.isFinite(rawScore)) ? '成绩不是数字' : scaledScore !== null && !Number.isFinite(scaledScore) ? '赋分不是数字' : invalidRank ? '排名不是数字' : '';
     return {
-      rowNumber, name: nameKey ? text(values[nameKey]) : '', studentNo: noKey ? text(values[noKey]) : '', subject,
+      rowNumber, name: nameKey ? text(values[nameKey]) : '', studentNo: noKey ? String(values[noKey] ?? '').trim() : '', studentNoLabel, subject,
       rawScore: Number.isFinite(rawScore) ? rawScore : null, scaledScore: Number.isFinite(scaledScore) ? scaledScore : null,
       absent, ...ranks, issue
     } satisfies ParsedScoreRow;
@@ -281,7 +289,7 @@ export function parseScoreMatrix(matrix: SheetMatrix): ParsedScoreRow[] {
   }
   const ignored = [...Object.values(rankKeys), nameKey, noKey].filter(Boolean);
   const scoreColumns = headers.filter((header) => {
-    if (ignored.includes(header)) return false;
+    if (ignored.includes(header) || headerMatches(header, aliases.name) || headerMatches(header, aliases.studentNo)) return false;
     const base = header.split('|')[0];
     return !/总分|总成绩|备注|班级|序号|名次|排名/.test(base) && (header.includes('|') ? /原始分|成绩|分数|得分/.test(header.split('|').at(-1) ?? '') : true);
   });
@@ -291,6 +299,53 @@ export function parseScoreMatrix(matrix: SheetMatrix): ParsedScoreRow[] {
     const scaled = headers.find((candidate) => candidate.startsWith(`${subject}|`) && /赋分/.test(candidate));
     return make(rowNumber, values, subject, values[header], scaled ? values[scaled] : undefined);
   }));
+}
+
+export function matchScores(rows: ParsedScoreRow[], students: WorkbenchRecord<StudentData>[]): MatchedScore[] {
+  const nameKey = (name: string) => name.replace(/\s+/g, '');
+  return rows.map((row) => {
+    const name = nameKey(row.name);
+    const number = row.studentNo.trim();
+    const label = row.studentNoLabel || '学号';
+    const byName = name ? students.filter((student) => nameKey(student.data.name) === name) : [];
+    const byNo = number ? students.filter((student) => student.data.studentNo.trim() === number) : [];
+    let student: WorkbenchRecord<StudentData> | undefined;
+    let identityIssue = '';
+    if (!students.length) {
+      identityIssue = '当前班级没有学生名单，请先导入名单或切换班级';
+    } else if (!name && !number) {
+      identityIssue = '姓名和学号均为空，请补充学生身份';
+    } else if (number) {
+      if (byNo.length > 1) {
+        identityIssue = `当前班级有重复学号“${number}”，请先核对名单`;
+      } else if (byNo.length === 1) {
+        if (name && nameKey(byNo[0].data.name) !== name) {
+          identityIssue = `姓名与${label}不一致：${label}“${number}”对应“${byNo[0].data.name}”，表内姓名为“${row.name}”`;
+        } else student = byNo[0];
+      } else if (byName.length === 1) {
+        const existingNo = byName[0].data.studentNo.trim();
+        if (!existingNo) {
+          identityIssue = '同名学生在名单中未填写学号，请补全学号或核对后使用仅姓名的成绩表';
+        } else if (/^\d+$/.test(number) && /^\d+$/.test(existingNo)
+          && number.replace(/^0+(?=\d)/, '') === existingNo.replace(/^0+(?=\d)/, '')) {
+          identityIssue = `${label}前导零不同：表内“${number}”，名单“${existingNo}”，请按名单填写`;
+        } else {
+          identityIssue = `姓名已找到，但${label}与名单学号不一致（名单：${existingNo}），请核对学号与考号`;
+        }
+      } else {
+        identityIssue = byName.length > 1
+          ? `${label}未匹配且姓名有重名，请核对名单学号`
+          : `当前班级未找到该${label}，请核对班级及名单号码`;
+      }
+    } else if (byName.length === 1) {
+      student = byName[0];
+    } else {
+      identityIssue = byName.length > 1
+        ? '姓名有重名（忽略空格后），请补充学号'
+        : '当前班级未找到该姓名，请核对姓名及班级名单';
+    }
+    return { ...row, student, matchIssue: [row.issue, identityIssue].filter(Boolean).join('；') };
+  });
 }
 
 export function totalRows(
